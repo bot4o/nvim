@@ -1,122 +1,158 @@
+
 return {
     "neovim/nvim-lspconfig",
+
     dependencies = {
-        "stevearc/conform.nvim",
-        "williamboman/mason.nvim",
-        "williamboman/mason-lspconfig.nvim",
+        "mason-org/mason.nvim",
+        "mason-org/mason-lspconfig.nvim",
+
+        "hrsh7th/nvim-cmp",
         "hrsh7th/cmp-nvim-lsp",
         "hrsh7th/cmp-buffer",
         "hrsh7th/cmp-path",
         "hrsh7th/cmp-cmdline",
-        "hrsh7th/nvim-cmp",
+
         "L3MON4D3/LuaSnip",
         "saadparwaiz1/cmp_luasnip",
+
         "j-hui/fidget.nvim",
+        "stevearc/conform.nvim",
     },
 
     config = function()
-        require("conform").setup({
-            formatters_by_ft = {
-            }
-        })
-        local cmp = require('cmp')
-        local cmp_lsp = require("cmp_nvim_lsp")
-        local capabilities = vim.tbl_deep_extend(
-            "force",
-            {},
-            vim.lsp.protocol.make_client_capabilities(),
-            cmp_lsp.default_capabilities())
+        -- Completion capabilities
+        local capabilities =
+            require("cmp_nvim_lsp").default_capabilities()
 
-        require("fidget").setup({})
+        -- Mason
         require("mason").setup()
+
+        -- Native Neovim LSP configuration
+        vim.lsp.config("*", {
+            capabilities = capabilities,
+        })
+
+        -- Lua
+        vim.lsp.config("lua_ls", {
+            settings = {
+                Lua = {
+                    runtime = {
+                        version = "LuaJIT",
+                    },
+                    diagnostics = {
+                        globals = {
+                            "vim",
+                            "it",
+                            "describe",
+                            "before_each",
+                            "after_each",
+                        },
+                    },
+                    hint = {
+                        enable = true,
+                    },
+                },
+            },
+        })
+
+        -- TypeScript / JavaScript
+        vim.lsp.config("ts_ls", {
+            on_attach = function(_, bufnr)
+                vim.keymap.set("n", "<leader>f", function()
+                    vim.lsp.buf.format()
+                end, {
+                    buffer = bufnr,
+                    desc = "Format buffer",
+                })
+            end,
+        })
+
+        -- SQL
+        -- Configure database connections separately using a local
+        -- configuration file if you need SQL connection support.
+
+        -- Mason-LSPConfig
         require("mason-lspconfig").setup({
             ensure_installed = {
                 "lua_ls",
-                "ts_ls",
                 "clangd",
+                "pyright",
+                "ts_ls",
                 "cssls",
                 "emmet_language_server",
-                "sqls"
+                "sqls",
             },
-            handlers = {
-                function(server_name) -- default handler (optional)
-                    require("lspconfig")[server_name].setup {
-                        capabilities = capabilities
-                    }
-                end,
 
-                ["lua_ls"] = function()
-                    local lspconfig = require("lspconfig")
-                    lspconfig.lua_ls.setup {
-                        capabilities = capabilities,
-                        settings = {
-                            Lua = {
-                                runtime = { version = "Lua 5.1" },
-                                diagnostics = {
-                                    globals = { "bit", "vim", "it", "describe", "before_each", "after_each" },
-                                }
-                            }
-                        }
-                    }
-                end,
-                ["sqls"] = function()
-                    local lspconfig = require("lspconfig")
-                    lspconfig.sqls.setup {
-                        capabilities = capabilities,
-                        settings = {
-                            sqls = {
-                                connections = {
-                                    {
-                                        driver = 'postgresql',
-                                        dataSourceName = 'host=127.0.0.1 port=5432 user=bobbi password=malko29zlo dbname=bobbidb sslmode=disable',
-                                    },
-                                },
-                            },
-                        },
-                    }
-                end,
-                ["ts_ls"] = function()
-                    local lspconfig = require("lspconfig")
-                    lspconfig.ts_ls.setup({
-                        capabilities = capabilities,
-                        on_attach = function(client, bufnr)
-                            -- This explicitly tells Neovim to use the LSP when you press `=`
-                            vim.api.nvim_buf_set_option(bufnr, 'formatexpr', 'v:lua.vim.lsp.formatexpr()')
-
-                            -- Optional: Add a manual format keymap just like your C# setup
-                            vim.keymap.set("n", "<leader>f", function()
-                                vim.lsp.buf.format()
-                            end, { buffer = bufnr, desc = "Format with ts_ls" })
-                        end,
-                    })
-                end,
-            }
+            automatic_enable = true,
         })
 
-        local cmp_select = { behavior = cmp.SelectBehavior.Select }
+        -- Fidget
+        require("fidget").setup({})
+
+        -- Completion
+        local cmp = require("cmp")
 
         cmp.setup({
             snippet = {
                 expand = function(args)
-                    require('luasnip').lsp_expand(args.body) -- For `luasnip` users.
+                    require("luasnip").lsp_expand(args.body)
                 end,
             },
+
             mapping = cmp.mapping.preset.insert({
-                ['<C-p>'] = cmp.mapping.select_prev_item(cmp_select),
-                ['<C-n>'] = cmp.mapping.select_next_item(cmp_select),
-                ['<Tab>'] = cmp.mapping.confirm({ select = true }),
+                ["<C-p>"] = cmp.mapping.select_prev_item(),
+                ["<C-n>"] = cmp.mapping.select_next_item(),
+
                 ["<C-Space>"] = cmp.mapping.complete(),
+
+                ["<CR>"] = cmp.mapping.confirm({
+                    select = true,
+                }),
+
+                ["<Tab>"] = cmp.mapping(function(fallback)
+                    if cmp.visible() then
+                        cmp.select_next_item()
+                    else
+                        fallback()
+                    end
+                end, { "i", "s" }),
+
+                ["<S-Tab>"] = cmp.mapping(function(fallback)
+                    if cmp.visible() then
+                        cmp.select_prev_item()
+                    else
+                        fallback()
+                    end
+                end, { "i", "s" }),
             }),
+
             sources = cmp.config.sources({
-                { name = 'nvim_lsp' },
-                { name = 'luasnip' }, -- For luasnip users.
+                { name = "nvim_lsp" },
+                { name = "luasnip" },
+                { name = "path" },
             }, {
-                { name = 'buffer' },
-            })
+                { name = "buffer" },
+            }),
         })
 
+        -- Command-line completion
+        cmp.setup.cmdline(":", {
+            mapping = cmp.mapping.preset.cmdline(),
+            sources = cmp.config.sources({
+                { name = "path" },
+            }, {
+                { name = "cmdline" },
+            }),
+        })
+
+        -- Diagnostics
         vim.diagnostic.config({
-            -- update_in_insert = true,
+            virtual_text = true,
+            signs = true,
+            underline = true,
+            update_in_insert = false,
+            severity_sort = true,
+
             float = {
                 focusable = false,
                 style = "minimal",
@@ -126,5 +162,26 @@ return {
                 prefix = "",
             },
         })
-    end
+
+        -- Formatting
+        require("conform").setup({
+            formatters_by_ft = {
+                lua = { "stylua" },
+                python = { "black" },
+                c = { "clang_format" },
+                cpp = { "clang_format" },
+                javascript = { "prettier" },
+                typescript = { "prettier" },
+                json = { "prettier" },
+                css = { "prettier" },
+                html = { "prettier" },
+            },
+
+            format_on_save = {
+                timeout_ms = 1000,
+                lsp_format = "fallback",
+            },
+        })
+    end,
 }
+
