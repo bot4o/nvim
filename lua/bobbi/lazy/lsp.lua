@@ -134,14 +134,14 @@ return {
 		})
 
 		-- Command-line completion
-		cmp.setup.cmdline(":", {
-			mapping = cmp.mapping.preset.cmdline(),
-			sources = cmp.config.sources({
-				{ name = "path" },
-			}, {
-				{ name = "cmdline" },
-			}),
-		})
+		--	cmp.setup.cmdline(":", {
+		--		mapping = cmp.mapping.preset.cmdline(),
+		--		sources = cmp.config.sources({
+		--			{ name = "path" },
+		--		}, {
+		--			{ name = "cmdline" },
+		--		}),
+		--	})
 
 		-- Diagnostics
 		vim.diagnostic.config({
