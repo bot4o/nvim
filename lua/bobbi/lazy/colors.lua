@@ -2,9 +2,17 @@ function ColorMyPencils(color)
     color = color or "tokusa"
     vim.cmd.colorscheme(color)
 
-    local highlights = {
-        Normal       = { bg = "NONE" },
-        NormalFloat  = { bg = "NONE" },
+    -- 1. Strip ONLY background from all highlight groups so EVERY font color stays from the colorscheme
+    for name, hl in pairs(vim.api.nvim_get_hl(0, {})) do
+        if hl.bg then
+            hl.bg = nil
+            vim.api.nvim_set_hl(0, name, hl)
+        end
+    end
+
+    -- 2. Apply your custom UI overrides on top
+    local custom = {
+        NormalFloat  = { link = "Pmenu" },
         LineNr       = { fg = "#007755", bg = "NONE" },
         CursorLineNr = { fg = "#38ffb0", bg = "NONE", bold = true },
         SignColumn   = { bg = "NONE" },
@@ -15,7 +23,7 @@ function ColorMyPencils(color)
         CursorLine   = { bg = "#103726" },
     }
 
-    for group, settings in pairs(highlights) do
+    for group, settings in pairs(custom) do
         vim.api.nvim_set_hl(0, group, settings)
     end
 end
